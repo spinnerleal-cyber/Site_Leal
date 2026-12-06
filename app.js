@@ -1,6 +1,6 @@
 'use strict';
 // Configure apenas com o número do proprietário, incluindo 55 e DDD (somente dígitos).
-const WHATSAPP_NUMBER = '';
+const WHATSAPP_NUMBER = '5513981852816';
 const defaultMessage = 'Olá, Guilherme! Vi seu site e gostaria de saber mais sobre o desenvolvimento de um site para meu negócio.';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.add('js');
