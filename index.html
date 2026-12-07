@@ -8,6 +8,40 @@
 <title>LealDev — Experiências digitais que fazem a diferença.</title>
 <link rel="stylesheet" href="experience.css">
 <script src="experience.js" defer></script>
+<style>
+/* Animação do menu de dois traços no celular */
+@media (max-width: 760px) {
+  .menu { min-width: 44px; min-height: 44px; }
+  .menu span {
+    position: relative;
+    display: block;
+    height: 2px;
+    background: transparent;
+    transform-origin: center;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  }
+  .menu span::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: var(--accent);
+    transform-origin: right center;
+    animation: menu-wave 2.4s ease-in-out infinite;
+  }
+  .menu span:nth-child(2)::before { animation-delay: -1.2s; }
+  .menu[aria-expanded="true"] span:first-child { transform: translateY(3.5px) rotate(45deg); }
+  .menu[aria-expanded="true"] span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+  .menu[aria-expanded="true"] span::before { animation: none; transform: scaleX(1); }
+  @keyframes menu-wave {
+    0%, 100% { transform: scaleX(1); opacity: 1; box-shadow: 0 0 8px #9ff5db66; }
+    50% { transform: scaleX(.63); opacity: .7; box-shadow: 0 0 0 transparent; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu span, .menu span::before { animation: none !important; transition: none !important; }
+}
+</style>
 </head>
 <body>
 <a class="skip" href="#servicos">Pular para os serviços</a>
