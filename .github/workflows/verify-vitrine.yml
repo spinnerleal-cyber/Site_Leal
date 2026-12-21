@@ -1,0 +1,38 @@
+name: Verificar vitrine
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar referências e traduções
+        run: |
+          python scripts/verify.py
+          python scripts/build_locales.py
+          git diff --exit-code -- index-es.html index-en.html index-fr.html
+      - name: Instalar navegador de teste
+        run: |
+          npm install --no-save playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Testar interações e capturar telas desktop e celular
+        run: |
+          python -m http.server 8080 &
+          node scripts/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-vitrine
+          path: artifacts/
+          if-no-files-found: ignore

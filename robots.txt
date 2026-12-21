@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://spinnerleal-cyber.github.io/Site_Leal/sitemap.xml
