@@ -38,7 +38,9 @@ try {
       if(lang==='pt-BR'){
         await page.goto(base+file+'?lang='+lang,{waitUntil:'domcontentloaded'});
         await page.screenshot({path:'artifacts/home-'+viewport.width+'.png'});
-        await page.locator('#possibilidades').scrollIntoViewIfNeeded();
+        await page.locator('#possibilidades').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+        await page.locator('.portfolio-card img').evaluateAll(async images=>{for(const img of images)img.loading='eager';await Promise.all(images.map(img=>img.decode()));});
+        assert.equal(await page.locator('.mobile-preview').count(),9);
         await page.screenshot({path:'artifacts/portfolio-'+viewport.width+'.png'});
       }
       for(const slug of slugs){

@@ -46,7 +46,7 @@ HTML, CSS e JavaScript nativos, Canvas para a experiência animada, imagens reai
 - `conversion.css/js`: filtros, ações comerciais e eventos de navegação.
 - `demo.css`: estilos comuns aos demos.
 - `site-config.js`: configuração opcional de métricas.
-- `assets/`: capturas da versão em português e imagem de compartilhamento.
+- `assets/`: capturas desktop e mobile da versão em português, e imagem de compartilhamento.
 
 Para editar a página principal, altere `index.html` (incluindo o dicionário) e gere as versões estáticas:
 ```sh
