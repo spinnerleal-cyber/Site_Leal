@@ -1,0 +1,12 @@
+.hero-img svg{width:100%;height:100%;display:block;object-fit:cover}
+.hero-img{border:1px solid var(--soft)}
+.product-art{background:var(--bg);color:var(--accent)}
+.service-icon{padding:0}
+.auto .product-art{aspect-ratio:1.85}
+.fashion h1,.gym h1{font-family:system-ui,sans-serif;font-weight:850}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.filters label{display:grid;gap:5px;font-size:.9rem}
+.filters select,.size-picker{background:var(--bg);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:10px}
+.card .size-picker{width:100%}
+.card[hidden]{display:none}
+

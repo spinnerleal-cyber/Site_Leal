@@ -1,18 +1,23 @@
 'use strict';
-const root=document.documentElement;
-root.classList.add('js');
-const menu=document.querySelector('.menu'),nav=document.querySelector('#nav');
-function closeMenu(){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Abrir menu');}
-menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');});
-nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeMenu();menu.focus();}});
-document.querySelector('#year').textContent=String(new Date().getFullYear());
-const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const revealNodes=document.querySelectorAll('.reveal');
-if('IntersectionObserver' in window&&!reduce){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target);}}),{threshold:0.10});revealNodes.forEach(el=>observer.observe(el));}else revealNodes.forEach(el=>el.classList.add('visible'));
+const root = document.documentElement;
+const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+let paused = false;
+try { paused = localStorage.getItem('lealdev-motion-paused') === 'true'; } catch {}
+let reduce = preference.matches || paused;
+const revealNodes = document.querySelectorAll('.reveal');
+if ('IntersectionObserver' in window && !reduce) {
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  }), {threshold: 0.02});
+  revealNodes.forEach(el => observer.observe(el));
+  root.classList.add('reveal-ready');
+}
 const chapters=[...document.querySelectorAll('.chapter')],dots=[...document.querySelectorAll('.dot')],experience=document.querySelector('.experience'),stage=document.querySelector('.stage'),canvas=document.querySelector('#particles');
 const number=document.querySelector('#scene-number'),label=document.querySelector('#scene-label'),progressBar=document.querySelector('#reading-progress');
-const labels=['FORMA EM MOVIMENTO','PRESENÇA DIGITAL','COMÉRCIO DIGITAL','GESTÃO DE HORÁRIOS','SISTEMAS WEB'];
+const labels = label.dataset.scenes.split('|');
 dots.forEach((dot,i)=>dot.addEventListener('click',()=>{const target=chapters[i].getBoundingClientRect().top+window.scrollY;window.scrollTo({top:target,behavior:reduce?'auto':'smooth'});}));
 let scenePosition=0,active=-1,stageVisible=true;
 function updateScroll(){
@@ -32,10 +37,11 @@ function updateScroll(){
   document.querySelector('.progress-dots').classList.toggle('enabled',rect.top<=0&&rect.bottom>h*.72);
 }
 let scrollScheduled=false;
-function onScroll(){if(!scrollScheduled){scrollScheduled=true;requestAnimationFrame(()=>{updateScroll();scrollScheduled=false;if(reduce)render(performance.now());});}}
+function onScroll(){if(!scrollScheduled){scrollScheduled=true;requestAnimationFrame(()=>{updateScroll();scrollScheduled=false;if(reduce)render(performance.now());syncLoop();});}}
 window.addEventListener('scroll',onScroll,{passive:true});
 updateScroll();
-const ctx=canvas.getContext('2d',{alpha:true});
+let ctx = null;
+try { ctx = canvas.getContext('2d', {alpha:true}); } catch {}
 let width=0,height=0,ratio=1,points=[],shapes=[],pointerX=0,pointerY=0,mobile=false;
 const TAU=Math.PI*2;
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -145,18 +151,20 @@ function build(n){
 }
 function resize(){
  if(!ctx)return;
- const r=stage.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);ratio=Math.min(window.devicePixelRatio||1,1.65);mobile=width<=760;
+ const r=stage.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);mobile=width<=760;ratio=Math.min(window.devicePixelRatio||1,mobile?1.25:1.5);
  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);
- const count=mobile?2600:4600;if(points.length!==count)build(count);
+ const count=mobile?1200:3000;if(points.length!==count)build(count);
  updateScroll();render(performance.now());
 }
+const groupColors=['#4a9f98','#77beb8','#a1e8d5','#d5fff0','#8d9fd9','#b9c7ff'];
+const buckets=Array.from({length:6},()=>[]);
 function render(time){
  if(!ctx||!shapes.length||!stageVisible)return;
  const p=scenePosition,idx=Math.min(shapes.length-1,Math.floor(p)),next=Math.min(idx+1,shapes.length-1),fraction=p-idx;
  const blend=smooth((fraction-.10)/.80),burst=Math.sin(blend*Math.PI)*.53;
  const secs=reduce?0:time*.001;
- const angleY=mix(idx===0?.16:-.22,next===0?.16:-.22,blend)+Math.sin(blend*Math.PI)*.24+Math.sin(secs*.38)*.14+pointerX*.23,
- angleX=.13+Math.sin(secs*.33)*.07-pointerY*.14,angleZ=-.09+Math.sin(secs*.28)*.035;
+ const angleY=mix(idx===0?.16:-.22,next===0?.16:-.22,blend)+Math.sin(blend*Math.PI)*.24+Math.sin(secs*.38)*.14+(reduce?0:pointerX)*.23,
+ angleX=.13+Math.sin(secs*.33)*.07-(reduce?0:pointerY)*.14,angleZ=-.09+Math.sin(secs*.28)*.035;
  const cy=Math.cos(angleY),sy=Math.sin(angleY),cx=Math.cos(angleX),sx=Math.sin(angleX),cz=Math.cos(angleZ),sz=Math.sin(angleZ);
  const centerX=width*(mobile?.50:.73),centerY=height*(mobile?.49:.50);
  const scale=mobile?Math.min(width*.285,height*.16):Math.min(width*.225,height*.31);
@@ -165,8 +173,7 @@ function render(time){
  ctx.strokeStyle='rgba(149,238,211,.17)';ctx.lineWidth=1;
  const extent=scale*1.35,marker=11;for(const a of [-1,1])for(const b of [-1,1]){let x=centerX+a*extent,y=centerY+b*extent;ctx.beginPath();ctx.moveTo(x-a*marker,y);ctx.lineTo(x,y);ctx.lineTo(x,y-b*marker);ctx.stroke();}
  const a=shapes[idx],b=shapes[next];
- const groupColors=['#4a9f98','#77beb8','#a1e8d5','#d5fff0','#8d9fd9','#b9c7ff'];
- const buckets=Array.from({length:6},()=>[]);
+ for (const bucket of buckets) bucket.length = 0;
  for(let i=0;i<points.length;i++){
   const point=points[i],j=i*3;let x=mix(a[j],b[j],blend),y=mix(a[j+1],b[j+1],blend),z=mix(a[j+2],b[j+2],blend);
   // Each point briefly disperses through space during the scroll transition.
@@ -187,10 +194,72 @@ function render(time){
  for(let k=0;k<buckets.length;k++){ctx.fillStyle=groupColors[k];ctx.globalAlpha=k===0?.42:k===1?.56:k===2?.77:k===3?.91:k===4?.5:.8;const data=buckets[k];for(let j=0;j<data.length;j+=3){const x=data[j],y=data[j+1],r=data[j+2];ctx.fillRect(x-r/2,y-r/2,r,r);}}
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 }
-if(ctx){
- stage.classList.add('ready');resize();
- window.addEventListener('resize',resize,{passive:true});
- if(!reduce){if(window.matchMedia('(pointer:fine)').matches){window.addEventListener('pointermove',e=>{pointerX=(e.clientX/Math.max(1,width)-.5)*2;pointerY=(e.clientY/Math.max(1,height)-.5)*2;},{passive:true});window.addEventListener('pointerleave',()=>{pointerX=0;pointerY=0;});}
-  let lastFrame=0;const frame=t=>{if(stageVisible&&!document.hidden&&t-lastFrame>(mobile?25:15)){render(t);lastFrame=t;}requestAnimationFrame(frame);};requestAnimationFrame(frame);
- }
+// A single animation loop exists only while it can actually draw.
+let frameId = null, lastFrame = 0;
+function shouldAnimate() {
+  return Boolean(ctx && !reduce && stageVisible && !document.hidden);
 }
+function frame(time) {
+  frameId = null;
+  if (!shouldAnimate()) return;
+  const interval = mobile ? 1000 / 30 : 1000 / 60;
+  if (time - lastFrame >= interval - 1) {
+    render(time);
+    lastFrame = time;
+  }
+  frameId = requestAnimationFrame(frame);
+}
+function syncLoop() {
+  if (shouldAnimate()) {
+    if (frameId === null) frameId = requestAnimationFrame(frame);
+  } else if (frameId !== null) {
+    cancelAnimationFrame(frameId);
+    frameId = null;
+  }
+}
+const motionButton = document.querySelector('#motion-toggle');
+function updateMotion() {
+  reduce = preference.matches || paused;
+  root.classList.toggle('motion-paused', reduce);
+  if (motionButton) {
+    motionButton.setAttribute('aria-pressed', String(reduce));
+    motionButton.disabled = preference.matches;
+    motionButton.hidden = false;
+  }
+  if (reduce) {
+    pointerX = pointerY = 0;
+    revealNodes.forEach(el => el.classList.add('visible'));
+    render(performance.now());
+  }
+  syncLoop();
+}
+if (motionButton) motionButton.addEventListener('click', () => {
+  paused = !paused;
+  try { localStorage.setItem('lealdev-motion-paused', String(paused)); } catch {}
+  updateMotion();
+});
+if (preference.addEventListener) preference.addEventListener('change', updateMotion);
+else if (preference.addListener) preference.addListener(updateMotion);
+document.addEventListener('visibilitychange', () => { updateScroll(); syncLoop(); });
+if (ctx) {
+  stage.classList.add('ready');
+  resize();
+  let resizeId = null;
+  window.addEventListener('resize', () => {
+    if (resizeId !== null) cancelAnimationFrame(resizeId);
+    resizeId = requestAnimationFrame(() => {resizeId = null; resize(); syncLoop();});
+  }, {passive:true});
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(() => { updateScroll(); syncLoop(); });
+    observer.observe(experience);
+  }
+  if (window.matchMedia('(pointer:fine)').matches) {
+    window.addEventListener('pointermove', e => {
+      if (reduce || !stageVisible) return;
+      pointerX=(e.clientX/Math.max(1,width)-.5)*2;
+      pointerY=(e.clientY/Math.max(1,height)-.5)*2;
+    }, {passive:true});
+    window.addEventListener('pointerleave', () => {pointerX=pointerY=0;});
+  }
+}
+updateMotion();
